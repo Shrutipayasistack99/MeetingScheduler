@@ -90,82 +90,92 @@ The system is built around the following main classes:
 
 # **UML Diagrams**
 
-### Class Diagram (PlantUML)
+### Class Diagram
+```mermaid
+classDiagram
+    class User {
+      - id: string
+      - name: string
+      - email: string
+      - calendar: Calendar
+      + notify(msg: string)
+    }
 
-```plantuml
-@startuml
-class User {
-  - id: string
-  - name: string
-  - email: string
-  - calendar: Calendar
-  + notify(msg: string)
-}
+    class Calendar {
+      - meetings: List<Meeting*>
+      + addMeeting(m: Meeting*)
+      + removeMeeting(m: Meeting*)
+    }
 
-class Calendar {
-  - meetings: List<Meeting*>
-  + addMeeting(m: Meeting*)
-  + removeMeeting(m: Meeting*)
-}
+    class Interval {
+      - start: long
+      - end: long
+    }
 
-class Interval {
-  - start: long
-  - end: long
-}
+    class MeetingRoom {
+      - id: string
+      - capacity: int
+      - bookings: List<Interval>
+      + isAvailable(interval: Interval): bool
+      + book(interval: Interval)
+      + release(interval: Interval)
+    }
 
-class MeetingRoom {
-  - id: string
-  - capacity: int
-  - bookings: List<Interval>
-  + isAvailable(interval: Interval): bool
-  + book(interval: Interval)
-  + release(interval: Interval)
-}
+    class Meeting {
+      - id: string
+      - organizer: User*
+      - participants: Map<User*, RSVPStatus>
+      - interval: Interval
+      - room: MeetingRoom*
+      - subject: string
+    }
 
-class Meeting {
-  - id: string
-  - organizer: User*
-  - participants: Map<User*, RSVPStatus>
-  - interval: Interval
-  - room: MeetingRoom*
-  - subject: string
-}
+    class MeetingScheduler {
+      - rooms: List<MeetingRoom>
+      - meetings: Map<string, Meeting*>
+    }
 
-class MeetingScheduler {
-  - rooms: List<MeetingRoom>
-  - meetings: Map<string, Meeting*>
-}
+    class RSVPStatus {
+      <<enumeration>>
+      PENDING
+      ACCEPTED
+      DECLINED
+    }
 
-enum RSVPStatus { PENDING, ACCEPTED, DECLINED }
-
-MeetingScheduler "1" *-- "*" Meeting
-Meeting "1" *-- "1" Interval
-Meeting "1" o-- "1" MeetingRoom
-User "1" *-- "1" Calendar
-Meeting "*" -- "*" User
-@enduml
+    %% Associations / composition / aggregation
+    MeetingScheduler "1" *-- "*" Meeting
+    Meeting "1" *-- "1" Interval
+    Meeting "1" o-- "1" MeetingRoom
+    User "1" *-- "1" Calendar
+    Meeting "*" -- "*" User
 ```
 
 ---
 
 ### Sequence Diagram – Schedule Meeting
+```mermaid
+sequenceDiagram
+    actor Organizer
+    participant MeetingScheduler
+    participant MeetingRoom
+    participant Meeting
+    participant Calendar
 
-```plantuml
-@startuml
-actor Organizer
-participant MeetingScheduler
-participant MeetingRoom
-participant Meeting
-participant Calendar
+    Organizer->>MeetingScheduler: scheduleMeeting()
+    MeetingScheduler->>MeetingRoom: check availability(interval)
+    MeetingRoom-->>MeetingScheduler: available / unavailable
 
-Organizer -> MeetingScheduler: scheduleMeeting()
-MeetingScheduler -> MeetingRoom: check availability
-MeetingScheduler -> MeetingRoom: book room
-MeetingScheduler -> Meeting: create meeting
-MeetingScheduler -> Calendar: update calendars
-MeetingScheduler -> Organizer: success
-@enduml
+    alt available
+        MeetingScheduler->>MeetingRoom: book room (interval)
+        MeetingRoom-->>MeetingScheduler: booked
+        MeetingScheduler->>Meeting: create meeting(record details)
+        MeetingScheduler->>Calendar: update organizer & participant calendars
+        MeetingScheduler-->>Organizer: success
+    else unavailable
+        MeetingScheduler-->>Organizer: failure (no available room)
+    end
 ```
+
 
 ---
 
